@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor de Búsqueda</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 5px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: #ecf0f1;
+        }
+
+        .card {
+            background-color: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            font-size: 20px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 8px;
+        }
+
+        .upload-area {
+            border: 2px dashed #3498db;
+            padding: 50px 30px;
+            text-align: center;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: #f9f9f9;
+        }
+
+        .upload-area:hover {
+            background-color: #e8f4f8;
+        }
+
+        .upload-area.dragover {
+            background-color: #d4e9f7;
+            border-color: #2980b9;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: normal;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .stat-card {
+            background-color: #3498db;
+            color: white;
+            padding: 25px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .stat-card .number {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .label {
+            font-size: 14px;
+        }
+
+        .results-container {
+            max-height: 550px;
+            overflow-y: auto;
+        }
+
+        .result-item {
+            background-color: #f9f9f9;
+            padding: 20px;
+            margin-bottom: 12px;
+            border-radius: 4px;
+            border-left: 4px solid #3498db;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .duplicate-badge {
+            background-color: #e74c3c;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 3px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+        }
+
+        .detail-item {
+            padding: 10px;
+            background-color: white;
+            border-radius: 3px;
+            border: 1px solid #e0e0e0;
+            font-size: 13px;
+        }
+
+        .detail-label {
+            color: #7f8c8d;
+            font-weight: bold;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+
+        .detail-value {
+            color: #2c3e50;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+        }
+
+        .spinner {
+            border: 4px solid #ecf0f1;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small {
+            padding: 8px 18px;
+            font-size: 13px;
+        }
+
+        .btn-secondary {
+            background-color: #95a5a6;
+        }
+
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+        }
+
+        .expand-btn {
+            background-color: white;
+            color: #3498db;
+            border: 1px solid #3498db;
+        }
+
+        .expand-btn:hover {
+            background-color: #e8f4f8;
+        }
+
+        .btn-edit {
+            background-color: #f39c12;
+        }
+
+        .btn-edit:hover {
+            background-color: #e67e22;
+        }
+
+        .btn-save {
+            background-color: #27ae60;
+        }
+
+        .btn-save:hover {
+            background-color: #229954;
+        }
+
+        .btn-cancel {
+            background-color: #e74c3c;
+        }
+
+        .btn-cancel:hover {
+            background-color: #c0392b;
+        }
+
+        .edit-mode .detail-value {
+            display: none;
+        }
+
+        .edit-mode .edit-input {
+            display: block !important;
+        }
+
+        .edit-input {
+            display: none;
+            width: 100%;
+            padding: 6px;
+            border: 1px solid #3498db;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        .edit-input:focus {
+            outline: none;
+            border-color: #2980b9;
+        }
+
+        .record-list {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .record-item {
+            padding: 12px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .record-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Motor de Búsqueda de Datos</h1>
+            <p>Sistema de gestión y consulta de información</p>
+        </div>
+
+        <!-- Sección de carga de archivo -->
+        <div class="card">
+            <h2>Cargar Archivo</h2>
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <p style="font-size: 16px; margin-bottom: 8px;">
+                    Selecciona o arrastra tu archivo aquí
+                </p>
+                <p style="color: #7f8c8d; font-size: 13px;">Formatos: CSV, XLSX, XLS (Máx. 100MB)</p>
+                <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+            </div>
+            <div id="uploadStatus" class="hidden"></div>
+        </div>
+
+        <!-- Estadísticas -->
+        <div id="statsCard" class="card hidden">
+            <h2>Estadísticas</h2>
+            <div class="stats" id="statsContainer"></div>
+        </div>
+
+        <!-- Búsqueda -->
+        <div id="searchCard" class="card hidden">
+            <h2>Búsqueda</h2>
+            <p style="margin-bottom: 15px; color: #7f8c8d; font-size: 14px;">
+                Ingresa un nombre completo o parte de él para buscar
+            </p>
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Ejemplo: Juan Pérez"
+                    autocomplete="off"
+                >
+                <button class="btn" onclick="performSearch()">Buscar</button>
+                <button class="btn btn-secondary" onclick="clearSearch()">Limpiar</button>
+            </div>
+            <div id="searchStatus"></div>
+        </div>
+
+        <!-- Resultados -->
+        <div id="resultsCard" class="card hidden">
+            <h2>Resultados de Búsqueda</h2>
+            <div id="resultsInfo" style="margin-bottom: 15px;"></div>
+            <div class="action-buttons">
+                <button class="btn btn-small" onclick="exportResults()">
+                    Exportar a CSV
+                </button>
+            </div>
+            <div class="results-container" id="resultsContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentTaskId = null;
+        let searchInterval = null;
+        let currentStats = null;
+
+        // Manejo de carga de archivos
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadArea.addEventListener('click', () => {
+            console.log('✓ CLICK en área de carga');
+            fileInput.click();
+        });
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            console.log('✓ DROP detectado');
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            console.log('✓ FILE INPUT CHANGE');
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+
+        async function handleFileUpload(file) {
+            console.log('%c=== INICIANDO CARGA DE ARCHIVO ===', 'background: #2c3e50; color: white; font-size: 16px; padding: 5px;');
+            console.log('📁 Archivo:', file.name);
+            console.log('📊 Tamaño:', (file.size / 1024 / 1024).toFixed(2), 'MB');
+            console.log('📋 Tipo:', file.type);
+            
+            // Obtener extensión
+            const fileName = file.name.toLowerCase();
+            let fileExtension = '';
+            
+            if (fileName.endsWith('.csv')) {
+                fileExtension = 'csv';
+            } else if (fileName.endsWith('.xlsx')) {
+                fileExtension = 'xlsx';
+            } else if (fileName.endsWith('.xls')) {
+                fileExtension = 'xls';
+            }
+            
+            console.log('🔍 Extensión detectada:', fileExtension);
+            
+            // Validar extensión
+            if (fileExtension !== 'csv' && fileExtension !== 'xlsx' && fileExtension !== 'xls') {
+                console.error('%c❌ EXTENSIÓN NO VÁLIDA', 'color: red; font-size: 14px; font-weight: bold;');
+                alert('ERROR: Solo se permiten archivos CSV, XLSX o XLS\n\nArchivo: ' + file.name);
+                showAlert('error', 'Solo se permiten archivos CSV, XLSX o XLS', 'uploadStatus');
+                return;
+            }
+
+            console.log('%c✓ Extensión válida, continuando...', 'color: green; font-weight: bold;');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const fileSize = (file.size / 1024 / 1024).toFixed(2);
+            showAlert('info', `Cargando ${file.name} (${fileSize} MB)... Espera un momento.`, 'uploadStatus');
+            
+            try {
+                console.log('%c🚀 ENVIANDO AL SERVIDOR...', 'background: #3498db; color: white; font-size: 14px; padding: 5px;');
+                
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                console.log('%c📨 RESPUESTA RECIBIDA', 'background: #9b59b6; color: white; font-size: 14px; padding: 5px;');
+                console.log('Status:', response.status);
+                
+                const data = await response.json();
+                console.log('Datos:', data);
+
+                if (response.ok) {
+                    console.log('%c✓ CARGA EXITOSA', 'color: green; font-size: 16px; font-weight: bold;');
+                    showAlert('success', data.message, 'uploadStatus');
+                    loadStats();
+                    document.getElementById('searchCard').classList.remove('hidden');
+                    document.getElementById('searchInput').focus();
+                } else {
+                    console.error('%c✗ ERROR DEL SERVIDOR', 'color: red; font-size: 14px; font-weight: bold;');
+                    console.error('Error:', data.error);
+                    showAlert('error', data.error || 'Error al cargar archivo', 'uploadStatus');
+                    
+                    if (data.columnas_encontradas) {
+                        console.log('Columnas:', data.columnas_encontradas);
+                    }
+                }
+            } catch (error) {
+                console.error('%c✗ ERROR DE CONEXIÓN', 'color: red; font-size: 16px; font-weight: bold;');
+                console.error(error);
+                showAlert('error', 'Error de conexión: ' + error.message, 'uploadStatus');
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/stats');
+                const stats = await response.json();
+                
+                currentStats = stats;
+
+                const statsHTML = `
+                    <div class="stat-card">
+                        <div class="number">${stats.total_records.toLocaleString()}</div>
+                        <div class="label">Total Registros</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number">${stats.unique_names.toLocaleString()}</div>
+                        <div class="label">Nombres Únicos</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number">${stats.duplicate_names.toLocaleString()}</div>
+                        <div class="label">Registros Duplicados</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number">${stats.columns.length}</div>
+                        <div class="label">Columnas</div>
+                    </div>
+                `;
+
+                document.getElementById('statsContainer').innerHTML = statsHTML;
+                document.getElementById('statsCard').classList.remove('hidden');
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+            }
+        }
+
+        async function performSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            
+            if (!query) {
+                showAlert('error', 'Por favor ingresa un término de búsqueda', 'searchStatus');
+                return;
+            }
+
+            showLoading('searchStatus', 'Buscando...');
+            document.getElementById('resultsCard').classList.add('hidden');
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentTaskId = data.task_id;
+                    checkSearchStatus();
+                } else {
+                    showAlert('error', data.error || 'Error en la búsqueda', 'searchStatus');
+                }
+            } catch (error) {
+                showAlert('error', 'Error de conexión: ' + error.message, 'searchStatus');
+            }
+        }
+
+        async function checkSearchStatus() {
+            if (!currentTaskId) return;
+
+            try {
+                const response = await fetch(`/search/status/${currentTaskId}`);
+                const data = await response.json();
+
+                if (data.status === 'completed') {
+                    clearInterval(searchInterval);
+                    displayResults(data);
+                } else if (data.status === 'error') {
+                    clearInterval(searchInterval);
+                    showAlert('error', data.message || 'Error en la búsqueda', 'searchStatus');
+                } else {
+                    if (!searchInterval) {
+                        searchInterval = setInterval(checkSearchStatus, 500);
+                    }
+                }
+            } catch (error) {
+                clearInterval(searchInterval);
+                showAlert('error', 'Error verificando estado: ' + error.message, 'searchStatus');
+            }
+        }
+
+        function displayResults(data) {
+            const resultsCard = document.getElementById('resultsCard');
+            const resultsInfo = document.getElementById('resultsInfo');
+            const resultsContainer = document.getElementById('resultsContainer');
+
+            resultsInfo.innerHTML = `
+                <div class="alert alert-success">
+                    <strong>✓ Búsqueda completada:</strong> 
+                    Se encontraron ${data.total_results.toLocaleString()} registros con 
+                    ${data.total_unique_names.toLocaleString()} nombres únicos.
+                </div>
+            `;
+
+            if (data.duplicates.length === 0) {
+                resultsContainer.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">No se encontraron resultados.</p>';
+            } else {
+                let html = '';
+                
+                data.duplicates.forEach((item, index) => {
+                    const isDuplicate = item.cantidad > 1;
+                    
+                    html += `
+                        <div class="result-item" id="result-${index}">
+                            <div class="result-header">
+                                <div class="result-name">${escapeHtml(item.nombre)}</div>
+                                ${isDuplicate ? `<div class="duplicate-badge">${item.cantidad}x duplicado</div>` : ''}
+                            </div>
+                            
+                            ${item.registros.length > 0 ? `
+                                <div class="result-details" id="details-${index}">
+                                    ${formatRecord(item.registros[0])}
+                                </div>
+                                
+                                <div class="action-buttons">
+                                    <button class="btn btn-small btn-edit" onclick="enableEdit(${index}, 0, '${escapeHtml(item.nombre)}')">
+                                        Editar
+                                    </button>
+                                    <button class="btn btn-small btn-save hidden" id="save-btn-${index}" onclick="saveEdit(${index}, 0, '${escapeHtml(item.nombre)}')">
+                                        Guardar
+                                    </button>
+                                    <button class="btn btn-small btn-cancel hidden" id="cancel-btn-${index}" onclick="cancelEdit(${index})">
+                                        Cancelar
+                                    </button>
+                                    ${item.cantidad > 1 ? `
+                                        <button class="btn expand-btn btn-small" onclick="toggleRecords(${index}, ${item.cantidad})">
+                                            Ver todos (${item.cantidad})
+                                        </button>
+                                    ` : ''}
+                                </div>
+                                <div id="records-${index}" class="record-list hidden"></div>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+
+                resultsContainer.innerHTML = html;
+            }
+
+            resultsCard.classList.remove('hidden');
+            document.getElementById('searchStatus').innerHTML = '';
+            resultsCard.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function formatRecord(record) {
+            let html = '';
+            const excludeFields = ['match_type'];
+            
+            for (const [key, value] of Object.entries(record)) {
+                if (!excludeFields.includes(key) && value !== null && value !== undefined && value !== '') {
+                    const fieldId = `field-${Math.random().toString(36).substr(2, 9)}`;
+                    html += `
+                        <div class="detail-item">
+                            <div class="detail-label">${escapeHtml(key)}</div>
+                            <div class="detail-value" id="${fieldId}-value">${escapeHtml(String(value))}</div>
+                            <input type="text" class="edit-input" id="${fieldId}-input" value="${escapeHtml(String(value))}" data-field="${escapeHtml(key)}">
+                        </div>
+                    `;
+                }
+            }
+            
+            return html;
+        }
+
+        async function toggleRecords(index, count) {
+            const recordsDiv = document.getElementById(`records-${index}`);
+            const btn = event.target;
+            
+            if (!recordsDiv.classList.contains('hidden')) {
+                recordsDiv.classList.add('hidden');
+                btn.textContent = `Ver todos (${count})`;
+                return;
+            }
+
+            if (recordsDiv.innerHTML !== '') {
+                recordsDiv.classList.remove('hidden');
+                btn.textContent = 'Ocultar registros';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/search/status/${currentTaskId}`);
+                const data = await response.json();
+                
+                const item = data.duplicates[index];
+                
+                if (item && item.registros.length > 0) {
+                    let html = '<h3 style="margin-bottom: 15px;">Todos los registros:</h3>';
+                    
+                    item.registros.forEach((record, i) => {
+                        html += `
+                            <div class="record-item">
+                                <strong>Registro ${i + 1}</strong>
+                                <div class="result-details" style="margin-top: 10px;">
+                                    ${formatRecord(record)}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    recordsDiv.innerHTML = html;
+                    recordsDiv.classList.remove('hidden');
+                    btn.textContent = 'Ocultar registros';
+                }
+            } catch (error) {
+                console.error('Error cargando registros:', error);
+            }
+        }
+
+        async function exportResults() {
+            if (!currentTaskId) {
+                alert('No hay resultados para exportar');
+                return;
+            }
+
+            try {
+                const response = await fetch('/export', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ task_id: currentTaskId })
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `resultados_${new Date().getTime()}.csv`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    
+                    showAlert('success', 'Resultados exportados exitosamente', 'searchStatus');
+                } else {
+                    const data = await response.json();
+                    showAlert('error', data.error || 'Error al exportar', 'searchStatus');
+                }
+            } catch (error) {
+                showAlert('error', 'Error al exportar: ' + error.message, 'searchStatus');
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchStatus').innerHTML = '';
+            document.getElementById('resultsCard').classList.add('hidden');
+            currentTaskId = null;
+            clearInterval(searchInterval);
+            searchInterval = null;
+        }
+
+        function showAlert(type, message, containerId = 'searchStatus') {
+            const alertClass = `alert-${type}`;
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+            container.classList.remove('hidden');
+        }
+
+        function showLoading(containerId, message) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>${message}</p>
+                </div>
+            `;
+            container.classList.remove('hidden');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Funciones de edición
+        function enableEdit(index, recordIndex, nombre) {
+            console.log('Habilitando edición:', index);
+            
+            const detailsDiv = document.getElementById(`details-${index}`);
+            const saveBtn = document.getElementById(`save-btn-${index}`);
+            const cancelBtn = document.getElementById(`cancel-btn-${index}`);
+            const editBtn = detailsDiv.parentElement.querySelector('.btn-edit');
+            
+            detailsDiv.classList.add('edit-mode');
+            saveBtn.classList.remove('hidden');
+            cancelBtn.classList.remove('hidden');
+            editBtn.classList.add('hidden');
+            
+            const firstInput = detailsDiv.querySelector('.edit-input');
+            if (firstInput) {
+                firstInput.focus();
+            }
+        }
+
+        function cancelEdit(index) {
+            console.log('Cancelando edición:', index);
+            
+            const detailsDiv = document.getElementById(`details-${index}`);
+            const saveBtn = document.getElementById(`save-btn-${index}`);
+            const cancelBtn = document.getElementById(`cancel-btn-${index}`);
+            const editBtn = detailsDiv.parentElement.querySelector('.btn-edit');
+            
+            detailsDiv.classList.remove('edit-mode');
+            
+            const inputs = detailsDiv.querySelectorAll('.edit-input');
+            inputs.forEach(input => {
+                const fieldId = input.id.replace('-input', '');
+                const valueDiv = document.getElementById(`${fieldId}-value`);
+                if (valueDiv) {
+                    input.value = valueDiv.textContent;
+                }
+            });
+            
+            saveBtn.classList.add('hidden');
+            cancelBtn.classList.add('hidden');
+            editBtn.classList.remove('hidden');
+        }
+
+        async function saveEdit(index, recordIndex, nombre) {
+            console.log('Guardando cambios:', index);
+            
+            const detailsDiv = document.getElementById(`details-${index}`);
+            const inputs = detailsDiv.querySelectorAll('.edit-input');
+            
+            const updates = {};
+            inputs.forEach(input => {
+                const fieldName = input.getAttribute('data-field');
+                const newValue = input.value.trim();
+                const fieldId = input.id.replace('-input', '');
+                const valueDiv = document.getElementById(`${fieldId}-value`);
+                const oldValue = valueDiv ? valueDiv.textContent : '';
+                
+                if (newValue !== oldValue) {
+                    updates[fieldName] = newValue;
+                }
+            });
+            
+            if (Object.keys(updates).length === 0) {
+                showAlert('info', 'No hay cambios para guardar', 'searchStatus');
+                cancelEdit(index);
+                return;
+            }
+            
+            const saveBtn = document.getElementById(`save-btn-${index}`);
+            const originalText = saveBtn.textContent;
+            saveBtn.textContent = 'Guardando...';
+            saveBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/update', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        nombre_original: nombre,
+                        registro_index: recordIndex,
+                        updates: updates
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    console.log('✓ Guardado exitoso');
+                    showAlert('success', 'Cambios guardados correctamente', 'searchStatus');
+                    
+                    inputs.forEach(input => {
+                        const fieldId = input.id.replace('-input', '');
+                        const valueDiv = document.getElementById(`${fieldId}-value`);
+                        if (valueDiv) {
+                            valueDiv.textContent = input.value;
+                        }
+                    });
+                    
+                    cancelEdit(index);
+                } else {
+                    console.error('✗ Error:', data.error);
+                    showAlert('error', data.error || 'Error al guardar cambios', 'searchStatus');
+                    saveBtn.textContent = originalText;
+                    saveBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error('✗ Error:', error);
+                showAlert('error', 'Error de conexión: ' + error.message, 'searchStatus');
+                saveBtn.textContent = originalText;
+                saveBtn.disabled = false;
+            }
+        }
+
+        // Búsqueda con Enter
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+    </script>
+</body>
+</html>
